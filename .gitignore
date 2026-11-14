@@ -1,0 +1,8 @@
+# tangkapan layar sementara dari harness
+tools/shots/
+
+# lain-lain
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
