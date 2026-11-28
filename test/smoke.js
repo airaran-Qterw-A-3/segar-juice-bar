@@ -124,6 +124,7 @@ ok(game.state.screen === 'play', 'tombol MULAI SHIFT bekerja');
 ok(game.state.shift && game.state.shift.list.length === window.JD.CONFIG.CUSTOMERS_PER_SHIFT,
   'antrean shift terisi 5 pelanggan');
 ok(game.state.shift.phase === 'ordering', 'pelanggan pertama sedang memesan');
+ok(game.orderVisible() === true, 'pesanan terlihat sebelum diterima');
 
 /* ---------- geser layar dengan seret latar ---------- */
 const camBefore = game.state.cam.x;
@@ -157,6 +158,7 @@ function currentOrder() {
 function acceptOrder() {
   click(320, 140);
   ok(game.state.shift.phase === 'working', 'klik TERIMA memulai sesi meracik');
+  ok(game.orderVisible() === false, 'pesanan disembunyikan setelah diterima (harus dihafal)');
 }
 
 function goStation(idx) {

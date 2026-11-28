@@ -16,7 +16,8 @@ window.JD = window.JD || {};
     MAX_TOPPINGS: 2,        // maksimal topping per gelas
     CUSTOMERS_PER_SHIFT: 5,
     PATIENCE: 85,           // detik kesabaran pelanggan
-    BLEND_TIME: 1.1         // detik proses blender
+    BLEND_TIME: 1.1,        // detik proses blender
+    HIDE_ORDER_AFTER_ACCEPT: true  // balon pesanan disembunyikan setelah TERIMA (harus dihafal)
   };
 
   /* ---------------- Buah ---------------- */

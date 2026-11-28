@@ -505,7 +505,9 @@
       if (sh.phase !== 'ordering') return;
       sh.phase = 'working';
       sh.patience = C.PATIENCE;
-      popup('Pesanan diterima! Geser meja untuk ambil buah.', '#ffe08a');
+      popup(C.HIDE_ORDER_AFTER_ACCEPT
+        ? 'Pesanan diterima! Hafalkan dulu, lalu ambil buah.'
+        : 'Pesanan diterima! Geser meja untuk ambil buah.', '#ffe08a');
       sfx.click();
     } else if (hit.kind === 'power') {
       startBlend();
@@ -832,6 +834,15 @@
   /* =========================================================
      RENDER — tiap stasiun
      ========================================================= */
+  /* apakah balon pesanan sedang terlihat */
+  function orderVisible() {
+    const sh = state.shift;
+    if (!sh) return false;
+    if (sh.phase === 'ordering') return true;
+    if (sh.phase === 'working') return !C.HIDE_ORDER_AFTER_ACCEPT;
+    return false;
+  }
+
   function drawCustomerStation() {
     const sh = state.shift;
 
@@ -875,7 +886,8 @@
       if (sh.phase === 'ordering') {
         drawOrderBubble(sh.active, 'accept');
       } else if (sh.phase === 'working') {
-        drawOrderBubble(sh.active, 'hint');
+        // setelah pesanan diterima, balon disembunyikan agar pesanan harus dihafal
+        if (orderVisible()) drawOrderBubble(sh.active, 'hint');
       } else {
         drawReaction(sh);
       }
@@ -1255,6 +1267,7 @@
     startShift: startShift,
     panToStation: panToStation,
     hitTest: hitTest,
+    orderVisible: orderVisible,
     layout: L,
     actions: {
       addToBasket: addToBasket,

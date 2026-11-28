@@ -48,7 +48,8 @@ lalu buka `http://localhost:8000`.
 ## Alur satu pesanan
 
 1. Pelanggan datang, balon pesanan menampilkan kombinasi buah + topping.
-2. Klik **TERIMA** → bar kesabaran mulai berjalan (85 detik).
+2. Klik **TERIMA** → bar kesabaran mulai berjalan (85 detik) dan **balon pesanan
+   langsung disembunyikan**, jadi hafalkan kombinasi buah + topping-nya.
 3. Geser ke **Freezer** → seret buah ke keranjang (maks 3 buah).
 4. Geser ke **Blender** → seret buah ke dalam blender, tekan tombol putar.
 5. Seret gelas ke corong untuk menuang (warna jus = campuran warna buahnya).
@@ -89,7 +90,8 @@ MAX_FRUITS: 3,        // batas buah per gelas
 MAX_TOPPINGS: 2,      // batas topping per gelas
 CUSTOMERS_PER_SHIFT: 5,
 PATIENCE: 85,         // detik kesabaran
-BLEND_TIME: 1.1       // detik proses blender
+BLEND_TIME: 1.1,      // detik proses blender
+HIDE_ORDER_AFTER_ACCEPT: true  // false = balon pesanan tetap terlihat setelah TERIMA
 ```
 
 Menambah buah baru: tambahkan objek `{ id, name, color, dark, light }` ke
