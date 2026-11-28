@@ -36,6 +36,16 @@
       };
     }
     bar.panToStation(station);
+    if (params.get('drag')) {
+      st.drag = {
+        kind: 'basket-fruit',
+        data: 'mangga',
+        index: 0,
+        moved: true,
+        wx: station * 640 + 300,
+        wy: 190
+      };
+    }
     /* langsung lompat tanpa animasi supaya tangkapan layar tidak blur */
     setTimeout(function () {
       st.cam.x = station * 640;

@@ -181,6 +181,14 @@ function addFruitsByClick(list) {
 function blendAndPour() {
   goStation(2);
 
+  // klik di badan keranjang (bukan tepat di buah) harus memindahkan buah, bukan menghapus
+  const beforeBasket = game.state.basket.length;
+  const beforeBlender = game.state.blender.fruits.length;
+  click(screenOf(2, game.layout.basketX, 244), 244);
+  ok(game.state.basket.length === beforeBasket - 1 &&
+     game.state.blender.fruits.length === beforeBlender + 1,
+    'klik badan keranjang memindahkan buah ke blender');
+
   // klik buah paling kanan di keranjang harus mengambil buah itu, bukan buah pertama
   const n0 = game.state.basket.length;
   if (n0 >= 2) {
@@ -188,7 +196,8 @@ function blendAndPour() {
     const rightId = game.state.basket[rightIdx];
     const fxr = game.layout.basketX + (rightIdx - (n0 - 1) / 2) * 14;
     click(screenOf(2, fxr, 229), 229);
-    ok(game.state.blender.fruits[0] === rightId,
+    const bf = game.state.blender.fruits;
+    ok(bf[bf.length - 1] === rightId,
       'klik buah paling kanan di keranjang mengambil buah yang benar');
   }
 

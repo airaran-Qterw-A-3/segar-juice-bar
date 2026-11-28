@@ -461,18 +461,19 @@
     }
 
     if (i === ST.BLEND && working) {
-      // pilih buah keranjang yang paling dekat dengan kursor (bukan yang pertama cocok)
-      let bestJ = -1;
-      let bestD = 1e9;
-      for (let j = 0; j < state.basket.length; j++) {
-        const bx = L.basketX + (j - (state.basket.length - 1) / 2) * 14;
-        const d = Math.abs(lx - bx);
-        if (d < bestD) { bestD = d; bestJ = j; }
-      }
-      if (bestJ >= 0 && bestD < 10 && Math.abs(y - BASKET_FRUIT_Y) < 16) {
+      // seluruh area keranjang bisa diklik: ambil buah yang paling dekat dengan kursor
+      const inBasket = inRect(lx, y, 22, 198, 176, 58);
+      if (inBasket && state.basket.length) {
+        let bestJ = 0;
+        let bestD = 1e9;
+        for (let j = 0; j < state.basket.length; j++) {
+          const bx = L.basketX + (j - (state.basket.length - 1) / 2) * 14;
+          const d = Math.abs(lx - bx) + Math.abs(y - BASKET_FRUIT_Y) * 0.6;
+          if (d < bestD) { bestD = d; bestJ = j; }
+        }
         return { kind: 'basket-fruit', data: state.basket[bestJ], index: bestJ, station: i };
       }
-      if (inRect(lx, y, 40, 214, 150, 42)) return { kind: 'basket', station: i };
+      if (inBasket) return { kind: 'basket', station: i };
       if (state.blender.fruits.length > 0 && !state.blender.blending && !state.blender.blended &&
           inRect(lx, y, 302, 232, 30, 20)) {
         return { kind: 'power', station: i };
@@ -543,7 +544,10 @@
     if (!sh || sh.phase !== 'working') return;
     if (d.kind === 'shelf-fruit') addToBasket(d.data);
     else if (d.kind === 'basket-fruit') moveToBlender(d.index);
-    else if (d.kind === 'basket') removeBasketFruit(state.basket.length - 1);
+    else if (d.kind === 'basket') {
+      if (d.station === ST.FREEZE) removeBasketFruit(state.basket.length - 1);
+      else popup('Keranjang kosong — ambil buah di freezer', '#ffe08a');
+    }
     else if (d.kind === 'glass') {
       if (d.station === ST.BLEND) pourJuice();
       else if (d.station === ST.CUST) serveGlass();
@@ -909,6 +913,14 @@
 
     A.blender(ctx, L.blenderX, CO, 1, state.blender);
 
+    // penanda sasaran saat buah diseret ke corong blender
+    if (state.drag && state.drag.kind === 'basket-fruit') {
+      const dlx = state.drag.wx - ST.BLEND * W;
+      if (inRect(dlx, state.drag.wy, 256, 138, 88, 106)) {
+        drawDropBrackets(250, 132, 100, 118, '#ffe08a');
+      }
+    }
+
     if (!(state.drag && state.drag.kind === 'glass')) {
       const g = state.glass;
       A.glass(ctx, L.glassX, CO, 1, g.color, g.fill, g.toppings);
@@ -991,6 +1003,14 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  function drawDropBrackets(x, y, w, h, color) {
+    const c = 14;
+    P3(x, y, c, 2, color); P3(x, y, 2, c, color);
+    P3(x + w - c, y, c, 2, color); P3(x + w - 2, y, 2, c, color);
+    P3(x, y + h - 2, c, 2, color); P3(x, y + h - c, 2, c, color);
+    P3(x + w - c, y + h - 2, c, 2, color); P3(x + w - 2, y + h - c, 2, c, color);
   }
 
   function drawChevron(r, dir, hot) {
