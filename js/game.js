@@ -26,6 +26,9 @@
   const RIGHT_CHEVRON = { x: W - 32, y: 158, w: 24, h: 44 };
   const TITLE_BTN = { x: 210, y: 246, w: 220, h: 38 };
   const SUMMARY_BTN = { x: 210, y: 246, w: 220, h: 38 };
+  const MENU_BTN = { x: 538, y: 332, w: 94, h: 22 };
+  const MENU_PANEL = { x: 104, y: 26, w: 432, h: 314 };
+  const MENU_CLOSE = { x: 246, y: 296, w: 148, h: 28 };
 
   /* tata letak benda di meja */
   const L = {
@@ -88,10 +91,10 @@
      STATE
      ========================================================= */
   function newBlender() {
-    return { fruits: [], blending: false, bt: 0, blended: false, color: null };
+    return { fruits: [], milk: false, blending: false, bt: 0, blended: false, color: null };
   }
   function newGlass() {
-    return { fruits: [], toppings: [], color: null, fill: 0 };
+    return { fruits: [], toppings: [], milk: false, color: null, fill: 0 };
   }
 
   function initial() {
@@ -107,6 +110,7 @@
       drag: null,
       popup: null,
       flash: 0,
+      menuOpen: false,
       shift: null,
       summary: null
     };
@@ -121,6 +125,11 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function maxCam() { return (C.STATION_COUNT - 1) * W; }
 
+  /* smoothie terbuka setelah 3 pelanggan pertama (mulai pelanggan ke-4) */
+  function smoothieUnlocked() {
+    return !!(state.shift && state.shift.idx >= C.UNLOCK_SMOOTHIE_AT);
+  }
+
   /* =========================================================
      WARNA CAMPURAN JUS
      ========================================================= */
@@ -132,8 +141,8 @@
       b: parseInt(h.substring(4, 6), 16)
     };
   }
-  function mixFruitColor(ids) {
-    if (!ids || !ids.length) return '#cccccc';
+  function mixFruitColor(ids, withMilk) {
+    if (!ids || !ids.length) return withMilk ? '#f2ece0' : '#cccccc';
     let r = 0, g = 0, b = 0;
     ids.forEach(function (id) {
       let f = null;
@@ -144,6 +153,11 @@
     r = Math.min(255, Math.round(r / ids.length) + 14);
     g = Math.min(255, Math.round(g / ids.length) + 14);
     b = Math.min(255, Math.round(b / ids.length) + 14);
+    if (withMilk) {
+      r = Math.round(r * 0.52 + 252 * 0.48);
+      g = Math.round(g * 0.52 + 244 * 0.48);
+      b = Math.round(b * 0.52 + 228 * 0.48);
+    }
     return 'rgb(' + r + ',' + g + ',' + b + ')';
   }
 
@@ -217,6 +231,7 @@
       phase: 'ordering',
       patience: C.PATIENCE,
       timer: 0,
+      smoothieShown: C.UNLOCK_SMOOTHIE_AT === 0,
       stats: { served: 0, perfect: 0, failed: 0, earned: 0 }
     };
     resetPrep();
@@ -240,6 +255,12 @@
     sh.patience = C.PATIENCE;
     resetPrep();
     panToStation(ST.CUST);
+
+    // pengumuman fitur baru saat smoothie pertama kali terbuka
+    if (sh.idx >= C.UNLOCK_SMOOTHIE_AT && !sh.smoothieShown) {
+      sh.smoothieShown = true;
+      popup('Fitur baru: SMOOTHIE! Buka BUKU MENU untuk resepnya.', '#cfe6ff');
+    }
   }
 
   function endShift() {
@@ -307,8 +328,22 @@
     if (!b.fruits.length) { popup('Blender masih kosong', '#ffe08a'); return; }
     b.blending = true;
     b.bt = 0;
-    b.color = mixFruitColor(b.fruits);
+    b.color = mixFruitColor(b.fruits, b.milk);
     sfx.blend();
+  }
+
+  /* susu hanya untuk smoothie, dan harus masuk sebelum blender dinyalakan */
+  function addMilk() {
+    const b = state.blender;
+    if (!smoothieUnlocked()) { popup('Fitur smoothie belum terbuka', '#ffe08a'); return; }
+    if (b.milk) { popup('Susu sudah ada di blender', '#ffe08a'); return; }
+    if (b.blending || b.blended) {
+      popup('Susu harus ditambahkan sebelum blender dinyalakan', '#ffb4a0');
+      return;
+    }
+    b.milk = true;
+    sfx.pour();
+    popup('Susu ditambahkan — siap jadi smoothie!', '#cfe6ff');
   }
 
   function pourJuice() {
@@ -320,9 +355,11 @@
     }
     if (g.fill > 0) { popup('Gelas sudah berisi', '#ffe08a'); return; }
     g.fruits = b.fruits.slice();
+    g.milk = b.milk;
     g.color = b.color;
     g.fill = 1;
     b.fruits = [];
+    b.milk = false;
     b.blended = false;
     b.color = null;
     b.bt = 0;
@@ -360,13 +397,14 @@
     const order = sh.active.order;
     const fOK = JD.sameMultiset(order.fruits, g.fruits);
     const tOK = JD.sameMultiset(order.toppings, g.toppings);
-    const base = 12 + 4 * order.fruits.length + 5 * order.toppings.length;
+    const mOK = !!order.milk === !!g.milk;
+    const base = 12 + 4 * order.fruits.length + 5 * order.toppings.length + (order.milk ? 6 : 0);
 
     let earned = 0;
     let msg = '';
     let mood = 0.1;
 
-    if (fOK && tOK) {
+    if (fOK && tOK && mOK) {
       const tip = Math.round(14 * (sh.patience / C.PATIENCE));
       earned = base + tip;
       mood = 1;
@@ -376,7 +414,13 @@
     } else if (fOK) {
       earned = Math.round(base * 0.6);
       mood = 0.5;
-      msg = 'Topping tidak sesuai — +Rp ' + earned;
+      if (!mOK) {
+        msg = (order.milk
+          ? 'Lupa susu — bukan smoothie! +Rp '
+          : 'Ini pesanan jus, bukan smoothie. +Rp ') + earned;
+      } else {
+        msg = 'Topping tidak sesuai — +Rp ' + earned;
+      }
       sfx.coin();
     } else {
       earned = 0;
@@ -479,6 +523,9 @@
         return { kind: 'power', station: i };
       }
       if (inRect(lx, y, 258, 148, 84, 94)) return { kind: 'jar', station: i };
+      if (smoothieUnlocked() && !state.blender.milk && inRect(lx, y, 376, 206, 62, 46)) {
+        return { kind: 'milk-item', station: i };
+      }
       if (inRect(lx, y, 438, 204, 64, 46)) return { kind: 'glass', station: i };
       if (inRect(lx, y, 20, 296, 118, 32)) return { kind: 'clear', station: i };
       return null;
@@ -538,6 +585,9 @@
     } else if (d.kind === 'topping' && i === ST.TOP) {
       if (inRect(lx, y, 438, 198, 64, 52)) addTopping(d.data);
       else popup('Jatuhkan topping ke atas gelas', '#ffe08a');
+    } else if (d.kind === 'milk-item' && i === ST.BLEND) {
+      if (inRect(lx, y, 250, 130, 100, 118)) addMilk();
+      else popup('Tuang susu ke dalam blender', '#ffe08a');
     }
   }
 
@@ -554,6 +604,7 @@
       if (d.station === ST.BLEND) pourJuice();
       else if (d.station === ST.CUST) serveGlass();
     } else if (d.kind === 'topping') addTopping(d.data);
+    else if (d.kind === 'milk-item') addMilk();
     else if (d.kind === 'jar') popup('Seret buah dari keranjang ke blender', '#ffe08a');
     else if (d.kind === 'customer') popup('Serahkan jus yang sudah jadi', '#ffe08a');
   }
@@ -572,6 +623,21 @@
     }
     if (state.screen === 'summary') {
       if (inRect(m.x, m.y, SUMMARY_BTN.x, SUMMARY_BTN.y, SUMMARY_BTN.w, SUMMARY_BTN.h)) startShift();
+      return;
+    }
+
+    // buku menu: klik di luar panel atau tombol TUTUP akan menutup
+    if (state.menuOpen) {
+      if (!inRect(m.x, m.y, MENU_PANEL.x, MENU_PANEL.y, MENU_PANEL.w, MENU_PANEL.h) ||
+          inRect(m.x, m.y, MENU_CLOSE.x, MENU_CLOSE.y, MENU_CLOSE.w, MENU_CLOSE.h)) {
+        state.menuOpen = false;
+        sfx.click();
+      }
+      return;
+    }
+    if (inRect(m.x, m.y, MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h)) {
+      state.menuOpen = true;
+      sfx.click();
       return;
     }
 
@@ -693,6 +759,7 @@
       if (state.popup.t <= 0) state.popup = null;
     }
     if (state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+    if (state.menuOpen) return;
 
     if (state.screen !== 'play' || !state.shift) return;
     const sh = state.shift;
@@ -703,7 +770,7 @@
         state.blender.blending = false;
         state.blender.blended = true;
         state.blender.bt = 0;
-        state.blender.color = mixFruitColor(state.blender.fruits);
+        state.blender.color = mixFruitColor(state.blender.fruits, state.blender.milk);
         sfx.pour();
       }
     }
@@ -763,7 +830,9 @@
     ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
 
     A.text(ctx, cust.name, bx + 10, by + 5, 9, '#6b3f22');
-    A.text(ctx, 'PESANAN', bx + bw - 10, by + 6, 8, '#8a6a48', 'right');
+    const isSmoothie = !!cust.order.milk;
+    A.text(ctx, isSmoothie ? 'SMOOTHIE' : 'PESANAN', bx + bw - 10, by + 6, 8,
+      isSmoothie ? '#3f6bb0' : '#8a6a48', 'right');
 
     const groups = JD.groupCounts(cust.order.fruits);
     const gapF = 34;
@@ -777,18 +846,24 @@
 
     P3(bx + 16, by + 60, bw - 32, 1, '#e2d2ba');
 
-    const tops = cust.order.toppings;
-    if (!tops.length) {
+    // baris bawah: susu (khusus smoothie) + topping
+    const items = (isSmoothie ? ['milk'] : []).concat(cust.order.toppings);
+    if (!items.length) {
       A.text(ctx, 'tanpa topping', bx + bw / 2, by + 73, 9, '#8a6a48', 'center');
     } else {
-      const gapT = 68;
-      const totalT = tops.length * gapT - 16;
+      const gapT = items.length >= 3 ? 60 : 68;
+      const totalT = items.length * gapT - 16;
       let tx = bx + bw / 2 - totalT / 2 + 14;
-      tops.forEach(function (id) {
-        let tp = null;
-        for (let k = 0; k < JD.TOPPINGS.length; k++) if (JD.TOPPINGS[k].id === id) tp = JD.TOPPINGS[k];
-        A.topping(ctx, id, tx, by + 76, 0.55);
-        A.text(ctx, tp ? tp.short : id, tx + 12, by + 72, 8, '#5a3a1a');
+      items.forEach(function (id) {
+        if (id === 'milk') {
+          A.milk(ctx, tx, by + 76, 0.85);
+          A.text(ctx, 'Susu', tx + 10, by + 72, 8, '#3f6bb0');
+        } else {
+          let tp = null;
+          for (let k = 0; k < JD.TOPPINGS.length; k++) if (JD.TOPPINGS[k].id === id) tp = JD.TOPPINGS[k];
+          A.topping(ctx, id, tx, by + 76, 0.55);
+          A.text(ctx, tp ? tp.short : id, tx + 12, by + 72, 8, '#5a3a1a');
+        }
         tx += gapT;
       });
     }
@@ -940,6 +1015,13 @@
 
     A.textShadow(ctx, 'GELAS', L.glassX, CO + 19, 7, '#ffe4b8', 'center');
 
+    // karton susu (muncul setelah fitur smoothie terbuka)
+    if (smoothieUnlocked()) {
+      A.milk(ctx, 406, CO - 14, 1.4);
+      A.textShadow(ctx, 'SUSU', 406, CO + 19, 7,
+        state.blender.milk ? '#9ef0a8' : '#cfe6ff', 'center');
+    }
+
     // talenan & pisau
     P3(150, 238, 84, 10, '#d9c39a');
     P3(150, 246, 84, 2, '#b8a07a');
@@ -1012,6 +1094,8 @@
       A.glass(ctx, d.wx, d.wy + 17, 1, state.glass.color, state.glass.fill, state.glass.toppings);
     } else if (d.kind === 'topping') {
       A.topping(ctx, d.data, d.wx, d.wy, 0.9);
+    } else if (d.kind === 'milk-item') {
+      A.milk(ctx, d.wx, d.wy, 1.3);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -1149,7 +1233,66 @@
     if (state.station > 0) drawChevron(LEFT_CHEVRON, -1, inChevron(mouse, LEFT_CHEVRON));
     if (state.station < C.STATION_COUNT - 1) drawChevron(RIGHT_CHEVRON, 1, inChevron(mouse, RIGHT_CHEVRON));
 
+    if (!state.menuOpen) {
+      drawButton(MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h, 'BUKU MENU', true);
+    }
+
     if (state.popup) drawPopup(state.popup);
+  }
+
+  function drawMenuBook() {
+    ctx.fillStyle = 'rgba(12,8,16,0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    A.panel(ctx, MENU_PANEL.x, MENU_PANEL.y, MENU_PANEL.w, MENU_PANEL.h,
+      'rgba(42,29,24,0.98)', '#c99a5f');
+
+    A.text(ctx, 'BUKU MENU', 320, 34, 16, '#ffe08a', 'center');
+    A.text(ctx, 'Semua racikan diracik di meja blender', 320, 53, 8, '#cbb8a0', 'center');
+
+    // --- jus ---
+    A.panel(ctx, 120, 66, 400, 56, 'rgba(58,42,34,0.92)', 'rgba(255,217,138,0.35)');
+    A.text(ctx, 'JUS SEGAR', 130, 71, 9, '#ffe0a0');
+    A.text(ctx, '1–3 buah  ·  maksimal 2 topping  ·  tanpa susu', 130, 87, 8, '#e8dcc9');
+    A.text(ctx, 'Blender → tuang ke gelas → topping → serahkan', 130, 101, 7, '#bdae93');
+
+    // --- smoothie ---
+    const unlocked = smoothieUnlocked();
+    A.panel(ctx, 120, 128, 400, 68,
+      unlocked ? 'rgba(40,50,72,0.95)' : 'rgba(46,46,56,0.92)',
+      unlocked ? 'rgba(140,190,255,0.55)' : 'rgba(150,150,170,0.30)');
+    A.text(ctx, 'SMOOTHIE', 130, 133, 9, unlocked ? '#bcd8ff' : '#9aa3b8');
+    if (unlocked) {
+      A.text(ctx, 'Sama seperti jus, TAPI wajib menambahkan SUSU di blender.', 130, 149, 8, '#e2ecfa');
+      A.text(ctx, 'Pelanggan akan menyebut "smoothie" saat memesan.', 130, 163, 7, '#a9bcd8');
+      A.text(ctx, 'Status: TERBUKA', 130, 177, 7, '#9ef0a8');
+    } else {
+      A.text(ctx, 'Terkunci — terbuka setelah 3 pelanggan dilayani.', 130, 149, 8, '#b3bccd');
+      A.text(ctx, 'Pelanggan akan menyebut "smoothie" saat memesan.', 130, 163, 7, '#8b96ab');
+      A.text(ctx, 'Status: belum terbuka', 130, 177, 7, '#d3a86a');
+    }
+    A.milk(ctx, 486, 160, 1.5);
+
+    // --- bahan: buah ---
+    A.text(ctx, 'BUAH', 120, 203, 8, '#ffe0a0');
+    JD.FRUITS.forEach(function (f, i) {
+      const x = 128 + i * 42;
+      A.fruit(ctx, f.id, x, 221, 0.62);
+      A.text(ctx, f.name, x, 233, 6, '#e8dcc9', 'center');
+    });
+
+    // --- bahan: topping & susu ---
+    A.text(ctx, 'TOPPING & SUSU', 120, 249, 8, '#ffe0a0');
+    JD.TOPPINGS.forEach(function (t, i) {
+      const x = 136 + i * 64;
+      A.topping(ctx, t.id, x, 265, 0.55);
+      A.text(ctx, t.short, x + 12, 262, 7, '#e8dcc9');
+    });
+    A.milk(ctx, 348, 265, 0.85);
+    A.text(ctx, 'Susu', 358, 262, 7, '#bcd8ff');
+    A.text(ctx, '(khusus smoothie)', 348, 276, 6, '#8fa6c4', 'center');
+
+    drawButton(MENU_CLOSE.x, MENU_CLOSE.y, MENU_CLOSE.w, MENU_CLOSE.h, 'TUTUP', true);
   }
 
   function drawTitle() {
@@ -1218,6 +1361,7 @@
       ctx.globalAlpha = 1;
     }
     drawHUD();
+    if (state.menuOpen) drawMenuBook();
   }
 
   /* =========================================================
@@ -1251,6 +1395,11 @@
       }
       return;
     }
+    if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') {
+      state.menuOpen = !state.menuOpen;
+      return;
+    }
+    if (state.menuOpen) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       panToStation(state.station - 1);
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
@@ -1276,6 +1425,7 @@
       startBlend: startBlend,
       pourJuice: pourJuice,
       addTopping: addTopping,
+      addMilk: addMilk,
       serveGlass: serveGlass,
       clearPrep: clearPrep
     }

@@ -183,6 +183,26 @@
   };
 
   /* =========================================================
+     KARTON SUSU (untuk smoothie)
+     ========================================================= */
+  A.milk = function (ctx, cx, cy, s) {
+    s = s || 1;
+    const w = 15 * s;
+    const h = 21 * s;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+
+    P(ctx, x, y, w, h, '#f7fafc');
+    P(ctx, x, y, w, 4 * s, '#e2eaf2');          // lipatan atas
+    P(ctx, x, y, 2 * s, h, '#dfe8f0');          // bayangan sisi
+    P(ctx, x + w - 2 * s, y, 2 * s, h, '#eaf1f7');
+    P(ctx, x, y + h * 0.42, w, h * 0.34, '#4a7fd0');   // label biru
+    P(ctx, x + w / 2 - 2 * s, y + h * 0.5, 4 * s, 5 * s, '#ffffff');
+    P(ctx, x + w / 2 - 2 * s, y + h * 0.5 + 5 * s, 4 * s, 1.5 * s, '#dbe8ff');
+    P(ctx, x + 2 * s, y + 1 * s, 4 * s, 2 * s, '#ffffff');
+  };
+
+  /* =========================================================
      GELAS
      ========================================================= */
   /* keju parut di atas permukaan jus */
@@ -355,6 +375,16 @@
       }
       const fw = Math.max(0, hw(startY) - 2 * s);
       P(ctx, cx - fw, jarTop + startY, fw * 2, 2 * s, 'rgba(255,255,255,0.30)');
+    }
+
+    // --- susu yang sudah dituang (sebelum diblender) ---
+    if (st.milk && !st.color) {
+      const lvlM = 0.2;
+      const startM = Math.floor(jarH * (1 - lvlM));
+      for (let y = startM; y < jarH; y++) {
+        const w = Math.max(0, hw(y) - 1.5 * s);
+        P(ctx, cx - w, jarTop + y, w * 2, 1, '#f6f0e4');
+      }
     }
 
     // --- buah di dalam (belum diblender) ---

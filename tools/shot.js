@@ -35,6 +35,15 @@
         fill: 1
       };
     }
+    const idx = Number(params.get('idx') || 0);
+    if (idx > 0 && st.shift.list[idx]) {
+      st.shift.idx = idx;
+      st.shift.active = st.shift.list[idx];
+    }
+    if (params.get('smoothie')) st.shift.active.order.milk = true;
+    if (params.get('milk')) st.blender.milk = true;
+    if (params.get('menu')) st.menuOpen = true;
+
     bar.panToStation(station);
     if (params.get('drag')) {
       st.drag = {

@@ -7,7 +7,7 @@ window.JD = window.JD || {};
   'use strict';
 
   /* ---------------- Versi (naikkan saat rilis agar cache browser terlewati) ---------------- */
-  JD.VERSION = '1.3.0';
+  JD.VERSION = '1.4.0';
 
   /* ---------------- Konfigurasi global ---------------- */
   JD.CONFIG = {
@@ -20,7 +20,8 @@ window.JD = window.JD || {};
     CUSTOMERS_PER_SHIFT: 5,
     PATIENCE: 85,           // detik kesabaran pelanggan
     BLEND_TIME: 1.1,        // detik proses blender
-    HIDE_ORDER_AFTER_ACCEPT: true  // balon pesanan disembunyikan setelah TERIMA (harus dihafal)
+    HIDE_ORDER_AFTER_ACCEPT: true, // balon pesanan disembunyikan setelah TERIMA (harus dihafal)
+    UNLOCK_SMOOTHIE_AT: 3          // smoothie muncul mulai pelanggan ke-4 (indeks 3)
   };
 
   /* ---------------- Buah ---------------- */
@@ -74,9 +75,11 @@ window.JD = window.JD || {};
   }
 
   /* Membuat satu pelanggan lengkap dengan pesanannya.
-     Buah: 1..MAX_FRUITS (boleh dobel). Topping: 0..MAX_TOPPINGS (unik). */
-  JD.makeCustomer = function (usedNames) {
+     Progresi: pelanggan pertama 1 buah + 1 topping, berikutnya makin bervariasi.
+     Smoothie (butuh susu) baru muncul mulai pelanggan ke-4. */
+  JD.makeCustomer = function (usedNames, index) {
     const pal = JD.pick(JD.PALETTES);
+    index = index || 0;
 
     let name = JD.pick(JD.NAMES);
     if (usedNames && usedNames.length) {
@@ -87,25 +90,41 @@ window.JD = window.JD || {};
       }
     }
 
-    const fruitCount = 1 + Math.floor(Math.random() * JD.CONFIG.MAX_FRUITS);
+    /* jumlah buah: pelanggan 1 = 1 buah, lalu 2, lalu 2-3 */
+    let fruitCount;
+    if (index === 0) fruitCount = 1;
+    else if (index === 1) fruitCount = 2;
+    else fruitCount = 2 + Math.floor(Math.random() * 2);
+
     const fruits = [];
     for (let i = 0; i < fruitCount; i++) {
       fruits.push(JD.pick(JD.FRUITS).id);
     }
 
+    /* topping: pelanggan 1 pasti 1, sesudahnya 0-2 (lebih bervariasi) */
     const toppings = [];
-    if (Math.random() < 0.75) {
+    if (index === 0) {
+      toppings.push(JD.pick(JD.TOPPINGS).id);
+    } else {
       const pool = shuffled(JD.TOPPINGS).map(function (t) { return t.id; });
-      const n = Math.random() < 0.4 ? 2 : 1;
+      const r = Math.random();
+      let n = 0;
+      if (r < 0.2) n = 0;
+      else if (r < 0.6) n = 1;
+      else n = 2;
+      if (index === 1 && n === 0) n = 1;
       for (let i = 0; i < n; i++) toppings.push(pool[i]);
     }
+
+    /* smoothie: wajib susu, hanya setelah fitur terbuka */
+    const milk = index >= JD.CONFIG.UNLOCK_SMOOTHIE_AT && Math.random() < 0.55;
 
     return {
       name: name,
       palette: pal,
       seed: Math.random() * 100,
       mood: 1,
-      order: { fruits: fruits, toppings: toppings }
+      order: { fruits: fruits, toppings: toppings, milk: milk }
     };
   };
 
@@ -115,7 +134,7 @@ window.JD = window.JD || {};
     const used = [];
     const total = count || JD.CONFIG.CUSTOMERS_PER_SHIFT;
     for (let i = 0; i < total; i++) {
-      const c = JD.makeCustomer(used);
+      const c = JD.makeCustomer(used, i);
       used.push(c.name);
       list.push(c);
     }

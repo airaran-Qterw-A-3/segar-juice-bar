@@ -125,6 +125,12 @@ ok(game.state.shift && game.state.shift.list.length === window.JD.CONFIG.CUSTOME
   'antrean shift terisi 5 pelanggan');
 ok(game.state.shift.phase === 'ordering', 'pelanggan pertama sedang memesan');
 ok(game.orderVisible() === true, 'pesanan terlihat sebelum diterima');
+ok(game.state.shift.list[0].order.fruits.length === 1 &&
+   game.state.shift.list[0].order.toppings.length === 1,
+  'pelanggan pertama: tepat 1 buah + 1 topping');
+ok(game.state.shift.list[1].order.fruits.length >= 2, 'pelanggan kedua: 2 buah atau lebih');
+ok(game.state.shift.list.slice(0, 3).every(function (c) { return !c.order.milk; }),
+  'smoothie belum muncul pada 3 pelanggan pertama');
 
 /* ---------- geser layar dengan seret latar ---------- */
 const camBefore = game.state.cam.x;
@@ -149,6 +155,14 @@ click(620, 180);
 frames(40);
 ok(game.state.station === 2, 'panah kanan tetap bekerja saat animasi geser berjalan');
 goStation(0);
+
+/* ---------- buku menu ---------- */
+click(585, 343);
+ok(game.state.menuOpen === true, 'tombol BUKU MENU membuka buku menu');
+frames(3);
+click(320, 312);
+ok(game.state.menuOpen === false, 'tombol TUTUP menutup buku menu');
+frames(2);
 
 /* ---------- fungsi pengujian satu pesanan ---------- */
 function currentOrder() {
@@ -274,6 +288,7 @@ function fastServe() {
   const o = sh.active.order;
   o.fruits.forEach(function (id) { game.actions.addToBasket(id); });
   for (let i = 0; i < o.fruits.length; i++) game.actions.moveToBlender(0);
+  if (o.milk) game.actions.addMilk();
   game.actions.startBlend();
   frames(90);
   game.actions.pourJuice();
@@ -285,9 +300,13 @@ function fastServe() {
 let safety = 0;
 while (game.state.screen === 'play' && safety < 10) {
   const sh = game.state.shift;
-  if (sh && sh.phase === 'ordering') fastServe();
-  else if (sh && sh.phase === 'working') fastServe();
-  else frames(20);
+  if (sh && (sh.phase === 'ordering' || sh.phase === 'working')) {
+    // paksa pelanggan ke-4 memesan smoothie agar jalur susu diuji pasti
+    if (sh.idx === 3) sh.active.order.milk = true;
+    fastServe();
+  } else {
+    frames(20);
+  }
   safety++;
 }
 

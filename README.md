@@ -19,6 +19,10 @@ gambar eksternal sama sekali.
 | --- | --- |
 | ![Blender](screenshots/04-blender.png) | ![Topping](screenshots/05-topping-keju.png) |
 
+| Buku menu | Pesanan smoothie |
+| --- | --- |
+| ![Buku menu](screenshots/07-menu.png) | ![Smoothie](screenshots/08-smoothie.png) |
+
 ## Cara menjalankan
 
 Buka `index.html` langsung (klik dua kali). Tidak perlu server, tidak perlu build.
@@ -44,6 +48,18 @@ lalu buka `http://localhost:8000`.
 | Menyalakan blender | Klik tombol putar (ikon segitiga) di mesin |
 | Menuang jus | Seret gelas ke corong blender (atau klik gelasnya) |
 | Membersihkan meja | Klik **BUANG** di meja blender |
+| Membuka buku menu | Klik **BUKU MENU** di kanan bawah, atau tekan `M` / `Esc` |
+
+## Progresi pesanan & smoothie
+
+- **Pelanggan 1**: tepat **1 buah + 1 topping** — untuk pemanasan.
+- **Pelanggan 2–3**: 2–3 buah, topping 1–2.
+- **Pelanggan 4 dan seterusnya**: 2–3 buah, topping 0–2, dan **smoothie mulai muncul**.
+- **Smoothie** = pesanan jus biasa **+ wajib susu**. Tambahkan susu ke blender
+  sebelum diblender (karton SUSU muncul di meja blender setelah fitur terbuka).
+  Tanpa susu, pesanan dinilai tidak sesuai; jus biasa yang diberi susu juga salah.
+- Buku menu (kanan bawah) menampilkan aturan, status terbuka/terkunci, dan daftar
+  semua bahan. Membuka buku menu **menjeda** waktu kesabaran.
 
 ## Alur satu pesanan
 
@@ -91,7 +107,8 @@ MAX_TOPPINGS: 2,      // batas topping per gelas
 CUSTOMERS_PER_SHIFT: 5,
 PATIENCE: 85,         // detik kesabaran
 BLEND_TIME: 1.1,      // detik proses blender
-HIDE_ORDER_AFTER_ACCEPT: true  // false = balon pesanan tetap terlihat setelah TERIMA
+HIDE_ORDER_AFTER_ACCEPT: true, // false = balon pesanan tetap terlihat setelah TERIMA
+UNLOCK_SMOOTHIE_AT: 3          // smoothie muncul mulai pelanggan ke-4
 ```
 
 Menambah buah baru: tambahkan objek `{ id, name, color, dark, light }` ke
