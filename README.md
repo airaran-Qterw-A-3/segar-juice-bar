@@ -108,6 +108,17 @@ Uji ini menyiapkan DOM/canvas tiruan, memuat ketiga skrip, lalu memainkan satu
 shift penuh (drag buah, blender, tuang, topping, sajikan) dan memeriksa saldo,
 antrean, serta transisi layar.
 
+## Rilis & cache browser
+
+GitHub Pages mengirim `Cache-Control: max-age=600`, jadi browser bisa menyimpan
+`index.html` dan `js/*.js` sampai 10 menit. Agar perubahan langsung terlihat:
+
+1. Naikkan `JD.VERSION` di `js/data.js` (mis. `1.3.1`).
+2. Samakan query `?v=` pada `index.html` untuk `style.css` dan ketiga skrip.
+3. Commit + push, tunggu build Pages selesai.
+4. Versi yang sedang dimuat tampil di kanan bawah **layar judul** (`v1.3.0`).
+   Kalau angkanya masih versi lama, lakukan hard refresh: `Ctrl+Shift+R`.
+
 ## Catatan teknis
 
 - Koordinat permainan 640x360, tetapi kanvas digambar pada 1280x720 (supersampling

@@ -6,6 +6,9 @@ window.JD = window.JD || {};
 (function (JD) {
   'use strict';
 
+  /* ---------------- Versi (naikkan saat rilis agar cache browser terlewati) ---------------- */
+  JD.VERSION = '1.3.0';
+
   /* ---------------- Konfigurasi global ---------------- */
   JD.CONFIG = {
     W: 640,                 // resolusi logis (pixel art asli)

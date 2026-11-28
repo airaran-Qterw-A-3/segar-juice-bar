@@ -1171,6 +1171,7 @@
     drawButton(TITLE_BTN.x, TITLE_BTN.y, TITLE_BTN.w, TITLE_BTN.h, 'MULAI SHIFT', true);
     A.text(ctx, C.CUSTOMERS_PER_SHIFT + ' pelanggan per shift · maks ' + C.MAX_FRUITS +
       ' buah + ' + C.MAX_TOPPINGS + ' topping', 320, 300, 7, '#9d8fb0', 'center');
+    A.text(ctx, 'v' + (JD.VERSION || '?'), W - 10, H - 14, 7, 'rgba(210,190,225,0.55)', 'right');
   }
 
   function drawSummary() {
